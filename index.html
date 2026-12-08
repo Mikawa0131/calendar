@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#1d2024" media="(prefers-color-scheme: dark)" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="カレンダー" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon-192.png" type="image/png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <title>カレンダー</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="toolbar">
+    <div class="toolbar-left">
+      <button id="btn-today" class="btn" title="今日 (T)">今日</button>
+      <div class="nav">
+        <button id="btn-prev" class="btn icon" title="前へ (←)" aria-label="前へ">‹</button>
+        <button id="btn-next" class="btn icon" title="次へ (→)" aria-label="次へ">›</button>
+      </div>
+      <h1 id="title" class="title"></h1>
+    </div>
+    <div class="toolbar-right">
+      <input id="search" class="search" type="search" placeholder="予定を検索… (/)" />
+      <div class="seg" role="tablist">
+        <button data-view="month" class="seg-btn" title="月表示 (M)">月</button>
+        <button data-view="week" class="seg-btn" title="週表示 (W)">週</button>
+      </div>
+      <button id="btn-new" class="btn primary" title="新しい予定 (N)">＋ 予定</button>
+      <div class="menu-wrap">
+        <button id="btn-menu" class="btn icon" aria-label="メニュー">⋯</button>
+        <div id="menu" class="menu" hidden>
+          <button id="btn-export">データを書き出す (JSON)</button>
+          <label class="menu-item">データを読み込む (JSON)<input id="file-import" type="file" accept="application/json" hidden /></label>
+          <button id="btn-install">ホーム画面に追加</button>
+          <button id="btn-notify">通知を有効にする</button>
+          <button id="btn-help">ショートカット一覧</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section id="calendar" class="calendar" aria-live="polite"></section>
+    <aside class="sidebar">
+      <div id="side-day"></div>
+      <div id="side-upcoming"></div>
+    </aside>
+  </main>
+
+  <dialog id="dlg" class="dialog">
+    <form id="form" method="dialog">
+      <h2 id="dlg-title">予定を追加</h2>
+      <input id="f-title" name="title" class="f-title" placeholder="タイトル" required autocomplete="off" />
+      <div class="row">
+        <label>日付<input id="f-date" type="date" required /></label>
+        <label class="check"><input id="f-allday" type="checkbox" /> 終日</label>
+      </div>
+      <div class="row" id="time-row">
+        <label>開始<input id="f-start" type="time" step="300" /></label>
+        <label>終了<input id="f-end" type="time" step="300" /></label>
+      </div>
+      <div class="row">
+        <label>繰り返し
+          <select id="f-repeat">
+            <option value="none">しない</option>
+            <option value="daily">毎日</option>
+            <option value="weekdays">平日 (月〜金)</option>
+            <option value="weekly">毎週</option>
+            <option value="monthly">毎月</option>
+            <option value="yearly">毎年</option>
+          </select>
+        </label>
+        <label>通知
+          <select id="f-remind">
+            <option value="">なし</option>
+            <option value="0">開始時刻</option>
+            <option value="5">5分前</option>
+            <option value="15">15分前</option>
+            <option value="30">30分前</option>
+            <option value="60">1時間前</option>
+            <option value="1440">1日前</option>
+          </select>
+        </label>
+      </div>
+      <div class="row" id="until-row">
+        <label>繰り返しの終了日 (任意)<input id="f-until" type="date" /></label>
+      </div>
+      <div class="field">
+        <span class="field-label">色</span>
+        <div id="f-colors" class="colors"></div>
+      </div>
+      <label class="field">メモ<textarea id="f-memo" rows="3" placeholder="場所・URL・メモなど"></textarea></label>
+      <div class="actions">
+        <button type="button" id="btn-delete" class="btn danger">削除</button>
+        <span class="spacer"></span>
+        <button type="button" id="btn-cancel" class="btn">キャンセル</button>
+        <button type="submit" class="btn primary">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-help" class="dialog small">
+    <h2>ショートカット</h2>
+    <ul class="keys">
+      <li><kbd>←</kbd> <kbd>→</kbd> 前 / 次へ</li>
+      <li><kbd>T</kbd> 今日に戻る</li>
+      <li><kbd>M</kbd> 月表示 / <kbd>W</kbd> 週表示</li>
+      <li><kbd>N</kbd> 新しい予定</li>
+      <li><kbd>/</kbd> 検索</li>
+      <li>日付をダブルクリック → その日に予定を追加</li>
+      <li>予定をドラッグ → 別の日へ移動</li>
+    </ul>
+    <form method="dialog" class="actions"><span class="spacer"></span><button class="btn primary">閉じる</button></form>
+  </dialog>
+
+  <button id="fab" class="fab" aria-label="新しい予定">＋</button>
+  <div id="toast" class="toast" hidden></div>
+  <script src="app.js"></script>
+</body>
+</html>
