@@ -1,7 +1,7 @@
 // オフライン対応: まずネットから取得し、つながらないときは保存済みのファイルを使う
-const CACHE = 'calendar-v2';
+const CACHE = 'calendar-v3';
 const FILES = [
-  './', 'index.html', 'style.css', 'util.js', 'holidays.js', 'quickadd.js', 'ics.js', 'app.js', 'manifest.webmanifest',
+  './', 'index.html', 'style.css', 'util.js', 'holidays.js', 'lunar.js', 'recur.js', 'quickadd.js', 'ics.js', 'app.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
 ];
 

@@ -11,7 +11,11 @@ const fromKey = (k) => { const [y, m, d] = k.split('-').map(Number); return new 
 const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 const addDaysKey = (k, n) => toKey(addDays(fromKey(k), n));
 const daysBetween = (a, b) => Math.round((fromKey(b) - fromKey(a)) / 86400000);
-const startOfWeek = (d) => addDays(d, -d.getDay());
+// 週の始まり (0 = 日曜, 1 = 月曜) — 設定で切り替える
+let WEEK_START = 0;
+const setWeekStart = (n) => { WEEK_START = n === 1 ? 1 : 0; };
+const startOfWeek = (d) => addDays(d, -((d.getDay() - WEEK_START + 7) % 7));
+const weekOrder = () => [0, 1, 2, 3, 4, 5, 6].map((i) => (i + WEEK_START) % 7);
 const todayKey = () => toKey(new Date());
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const toMin = (t) => { if (!t) return 0; const [h, m] = t.split(':').map(Number); return h * 60 + m; };

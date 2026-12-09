@@ -2,6 +2,7 @@
 /*
  * 一行入力の解析
  *   「明日15時 歯医者」「12/27-12/30 帰省」「毎週月曜 9:00-10:00 朝会 #仕事」
+ *   「毎月第2火曜 定例」「隔週金曜 ゴミ出し」「毎週月水金 ジム」「歯医者 @駅前クリニック」
  * のような文章から、日付・時刻・繰り返し・カテゴリ・タイトルを取り出す。
  */
 
@@ -16,6 +17,7 @@ function qaNormalize(s) {
     .replace(/[：]/g, ':')
     .replace(/[／]/g, '/')
     .replace(/[＃]/g, '#')
+    .replace(/[＠]/g, '@')
     .replace(/[（]/g, '(').replace(/[）]/g, ')')
     .replace(/[〜～−–—]/g, '~')
     .replace(/　/g, ' ');
@@ -35,7 +37,7 @@ function parseQuickAdd(input, opts) {
   const t0 = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   const tk = toKey(t0);
   let s = ` ${qaNormalize(input)} `;
-  const r = { date: '', endDate: '', allDay: null, start: '', end: '', repeat: 'none', category: null };
+  const r = { date: '', endDate: '', allDay: null, start: '', end: '', repeat: 'none', interval: 1, byDays: [], monthMode: 'date', location: '', category: null };
 
   const take = (re, fn) => {
     const m = s.match(re);
@@ -57,6 +59,12 @@ function parseQuickAdd(input, opts) {
     return toKey(dt);
   };
 
+  // その日以降で条件に合う最初の日
+  const firstFrom = (test) => { let d = t0; for (let i = 0; i < 400 && !test(d); i++) d = addDays(d, 1); return toKey(d); };
+  const WD = '[日月火水木金土]';
+
+  // 場所 @駅前クリニック
+  take(/(?:^|\s)@(\S+)/, (m) => { r.location = m[1]; });
   // カテゴリ #仕事
   take(/#(\S+)/, (m) => {
     const name = m[1].toLowerCase();
@@ -68,9 +76,30 @@ function parseQuickAdd(input, opts) {
   take(/終日/, () => { r.allDay = true; });
 
   // 繰り返し
+  take(new RegExp(`毎月の?第([1-5])(${WD})曜日?`), (m) => {
+    const n = Number(m[1]), w = WEEK.indexOf(m[2]);
+    Object.assign(r, { repeat: 'monthly', monthMode: 'nth', date: firstFrom((d) => d.getDay() === w && Math.ceil(d.getDate() / 7) === n) });
+  });
+  take(new RegExp(`毎月の?最終(${WD})曜日?`), (m) => {
+    const w = WEEK.indexOf(m[1]);
+    Object.assign(r, { repeat: 'monthly', monthMode: 'last', date: firstFrom((d) => d.getDay() === w && d.getDate() + 7 > new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()) });
+  });
+  take(/毎月の?末日?/, () => { Object.assign(r, { repeat: 'monthly', monthMode: 'eom', date: toKey(new Date(t0.getFullYear(), t0.getMonth() + 1, 0)) }); });
+  take(/隔週/, () => { Object.assign(r, { repeat: 'weekly', interval: 2 }); });
+  take(/隔月/, () => { Object.assign(r, { repeat: 'monthly', interval: 2 }); });
+  take(/(\d{1,2})\s*(日|週間?|か月|ヶ月|ケ月|カ月|年)(?:ごと|毎)/, (m) => {
+    r.repeat = m[2] === '日' ? 'daily' : m[2] === '年' ? 'yearly' : m[2].startsWith('週') ? 'weekly' : 'monthly';
+    r.interval = Math.max(1, Number(m[1]));
+  });
   take(/毎日/, () => { r.repeat = 'daily'; });
   take(/毎?平日/, () => { r.repeat = 'weekdays'; });
-  take(/毎週の?([日月火水木金土])曜日?/, (m) => { r.repeat = 'weekly'; r.date = nextWeekday(WEEK.indexOf(m[1])); });
+  // 毎週月曜 / 毎週月水金 / 毎週 月・水・金曜  (「毎週 水泳」の「水」は曜日にしない)
+  take(new RegExp(`毎週の?\\s*(?:(${WD})曜日?|((?:${WD}[・、,]?){1,6}${WD})(?:曜日?)?(?=\\s|の|に))`), (m) => {
+    const days = [...new Set([...(m[1] || m[2]).replace(/[・、,]/g, '')].map((c) => WEEK.indexOf(c)))];
+    if (r.repeat !== 'weekly') { r.repeat = 'weekly'; r.interval = 1; }
+    r.byDays = days.length > 1 ? days.sort((a, b) => a - b) : [];
+    r.date = firstFrom((d) => days.includes(d.getDay()));
+  });
   take(/毎月の?(\d{1,2})日/, (m) => { r.repeat = 'monthly'; r.date = nextMonthDay(Number(m[1])); });
   take(/毎年の?(\d{1,2})[/月](\d{1,2})日?/, (m) => {
     r.repeat = 'yearly';

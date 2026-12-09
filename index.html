@@ -30,6 +30,8 @@
       <div class="seg" role="tablist">
         <button data-view="month" class="seg-btn" title="月表示 (M)">月</button>
         <button data-view="week" class="seg-btn" title="週表示 (W)">週</button>
+        <button data-view="day" class="seg-btn" title="日表示 (D)">日</button>
+        <button data-view="list" class="seg-btn" title="一覧表示 (L)">一覧</button>
         <button data-view="year" class="seg-btn" title="年表示 (Y)">年</button>
       </div>
       <button id="btn-new" class="btn primary" title="新しい予定 (N)">＋ 予定</button>
@@ -40,6 +42,7 @@
           <button id="btn-export-ics">.ics で書き出す (Googleカレンダー等へ)</button>
           <button id="btn-export">バックアップを書き出す (.json)</button>
           <hr />
+          <button id="btn-settings">表示の設定</button>
           <button id="btn-install">ホーム画面に追加</button>
           <button id="btn-notify">通知を有効にする</button>
           <button id="btn-help">使い方・ショートカット</button>
@@ -76,6 +79,10 @@
         <select id="f-template" class="tpl-select" aria-label="テンプレートから入力"></select>
       </div>
       <input id="f-title" name="title" class="f-title" placeholder="タイトル" required autocomplete="off" />
+      <div class="loc-row">
+        <input id="f-location" placeholder="📍 場所 (任意)" autocomplete="off" aria-label="場所" />
+        <a id="f-map" class="link" target="_blank" rel="noopener" hidden>地図で見る</a>
+      </div>
       <div class="row">
         <label>日付<input id="f-date" type="date" required /></label>
         <label>終了日 (何日も続くとき)<input id="f-enddate" type="date" /></label>
@@ -85,8 +92,8 @@
         <label class="check"><input id="f-countdown" type="checkbox" /> カウントダウンに表示</label>
       </div>
       <div class="row" id="time-row">
-        <label>開始<input id="f-start" type="time" step="300" /></label>
-        <label>終了<input id="f-end" type="time" step="300" /></label>
+        <label>開始<input id="f-start" type="time" step="60" /></label>
+        <label>終了<input id="f-end" type="time" step="60" /></label>
       </div>
       <div class="row">
         <label>カテゴリ
@@ -117,9 +124,21 @@
         </label>
         <label id="until-row">繰り返しの終了日 (任意)<input id="f-until" type="date" /></label>
       </div>
-      <label class="field">メモ<textarea id="f-memo" rows="3" placeholder="場所・URL・メモなど"></textarea></label>
+      <div id="repeat-detail" class="repeat-detail">
+        <div id="interval-row" class="rd-line">
+          <input id="f-interval" type="number" min="1" max="99" inputmode="numeric" aria-label="間隔" />
+          <span id="f-interval-unit">週</span>ごと
+        </div>
+        <div id="f-bydays" class="bydays" role="group" aria-label="曜日"></div>
+        <label id="monthmode-row" class="rd-line">毎月の
+          <select id="f-monthmode" aria-label="毎月の日の決め方"></select>
+        </label>
+        <div id="f-repeat-hint" class="rd-hint"></div>
+      </div>
+      <label class="field">メモ<textarea id="f-memo" rows="3" placeholder="URL・持ち物・メモなど"></textarea></label>
       <div class="actions">
         <button type="button" id="btn-delete" class="btn danger">削除</button>
+        <button type="button" id="btn-duplicate" class="btn subtle" title="同じ内容で新しい予定を作る">複製</button>
         <button type="button" id="btn-save-template" class="btn subtle" title="この内容をテンプレートとして保存">テンプレートに保存</button>
         <span class="spacer"></span>
         <button type="button" id="btn-cancel" class="btn">キャンセル</button>
@@ -146,10 +165,43 @@
     </div>
   </dialog>
 
+  <!-- 繰り返し予定の変更・削除の範囲 -->
+  <dialog id="dlg-scope" class="dialog small">
+    <h2 id="scope-title">繰り返しの予定</h2>
+    <p id="scope-msg" class="muted scope-msg"></p>
+    <div class="scope-btns">
+      <button type="button" class="btn" data-scope="one">この回だけ</button>
+      <button type="button" class="btn" data-scope="following">これ以降すべて</button>
+      <button type="button" class="btn" data-scope="all">すべての回</button>
+    </div>
+    <div class="actions"><span class="spacer"></span><button type="button" class="btn" data-scope="">キャンセル</button></div>
+  </dialog>
+
+  <!-- 表示の設定 -->
+  <dialog id="dlg-settings" class="dialog small">
+    <h2>表示の設定</h2>
+    <div class="settings">
+      <label class="set-row">週の始まり
+        <select id="s-weekstart"><option value="0">日曜日</option><option value="1">月曜日</option></select>
+      </label>
+      <label class="set-row">文字の大きさ
+        <select id="s-fontsize"><option value="small">小さめ</option><option value="normal">標準</option><option value="large">大きめ</option></select>
+      </label>
+      <label class="set-row">予定の色
+        <select id="s-colors"><option value="solid">濃い (塗りつぶし)</option><option value="soft">薄い (淡い背景)</option></select>
+      </label>
+      <label class="check"><input id="s-rokuyo" type="checkbox" /> 六曜 (大安・仏滅など) を表示</label>
+      <label class="check"><input id="s-sekki" type="checkbox" /> 二十四節気 (立春・冬至など) を表示</label>
+    </div>
+    <form method="dialog" class="actions"><span class="spacer"></span><button class="btn primary">閉じる</button></form>
+  </dialog>
+
   <dialog id="dlg-help" class="dialog small">
     <h2>使い方</h2>
     <ul class="keys">
-      <li><b>一行で追加:</b> 「明日15時 歯医者」「12/27-12/30 帰省」「毎週月曜 9:00-10:00 朝会 #仕事」</li>
+      <li><b>一行で追加:</b> 「明日15時 歯医者 @駅前クリニック」「12/27-12/30 帰省」「毎週月曜 9:00-10:00 朝会 #仕事」</li>
+      <li><b>いろいろな繰り返し:</b> 「毎月第2火曜」「毎月最終金曜」「毎月末」「隔週金曜」「毎週月水金」「3日ごと」</li>
+      <li><b>繰り返しの1回だけ変更:</b> 保存・削除のときに「この回だけ / これ以降 / すべて」を選べます。ドラッグで動かすとその回だけ移動します</li>
       <li><b>移動:</b> 予定をドラッグ (スマホは長押ししてから動かす)</li>
       <li><b>やること:</b> 日付にドラッグするか 📅 で予定になります</li>
       <li><b>テンプレート:</b> 編集画面の「テンプレートに保存」→ 一行入力の下のボタンで選択中の日に追加</li>
@@ -158,7 +210,7 @@
     <h2>ショートカット</h2>
     <ul class="keys">
       <li><kbd>←</kbd> <kbd>→</kbd> 前 / 次へ　<kbd>T</kbd> 今日</li>
-      <li><kbd>M</kbd> 月　<kbd>W</kbd> 週　<kbd>Y</kbd> 年</li>
+      <li><kbd>M</kbd> 月　<kbd>W</kbd> 週　<kbd>D</kbd> 日　<kbd>L</kbd> 一覧　<kbd>Y</kbd> 年</li>
       <li><kbd>Q</kbd> 一行入力　<kbd>N</kbd> 詳しく追加　<kbd>/</kbd> 検索</li>
     </ul>
     <form method="dialog" class="actions"><span class="spacer"></span><button class="btn primary">閉じる</button></form>
@@ -168,6 +220,8 @@
   <div id="toast" class="toast" hidden></div>
   <script src="util.js"></script>
   <script src="holidays.js"></script>
+  <script src="lunar.js"></script>
+  <script src="recur.js"></script>
   <script src="quickadd.js"></script>
   <script src="ics.js"></script>
   <script src="app.js"></script>
