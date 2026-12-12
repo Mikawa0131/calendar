@@ -107,7 +107,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .weekdays .sun { color: var(--sun); }
 .weekdays .sat { color: var(--sat); }
 .month { flex: 1; display: flex; flex-direction: column; }
-.week-row { position: relative; flex: 1 0 var(--row-h, 120px); display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+/* Safari は flex で伸びた行の中身を伸ばさないため、行とマスの高さを直接指定する */
+.week-row { position: relative; flex: none; height: var(--row-h, 120px); display: grid; grid-template-rows: var(--row-h, 120px); grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .cell {
   border-right: 1px solid var(--border); border-bottom: 1px solid var(--border);
   padding: 4px; min-width: 0; cursor: pointer; display: flex; flex-direction: column; gap: 2px;

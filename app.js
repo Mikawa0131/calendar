@@ -217,7 +217,7 @@ function monthRowHeight(weeks, min) {
   const space = window.innerWidth <= 860
     ? document.documentElement.clientHeight - $('.toolbar').offsetHeight - 64
     : $('#calendar').clientHeight;
-  return Math.max(min, Math.floor((space - heads) / weeks));
+  return Math.max(min, Math.floor(((space - heads) / weeks) * 10) / 10);
 }
 function renderMonth() {
   const c = state.cursor;
