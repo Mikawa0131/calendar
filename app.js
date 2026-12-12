@@ -210,13 +210,18 @@ function chipHTML(e, occ, day) {
 }
 
 /* ---------- 月表示 ---------- */
-/* 1週間の行の高さ。予定の有無に関係なく全部の行を同じ高さにする。
-   縦並びの画面 (スマホ) ではマスを正方形に、PC では画面いっぱいまで広げる */
-function monthRowHeight(weeks, min) {
+/* 月表示の大きさ。予定の有無に関係なく全部のマスを同じ大きさの正方形 (くらい) にする。
+   縦並びの画面 (スマホ) では横幅いっぱい、PC では1か月が画面に収まる大きさにする */
+function monthSize(weeks, min) {
   const cal = $('#calendar');
-  if (window.innerWidth <= 860) return Math.max(min, Math.round(cal.clientWidth / 7));
+  const cellW = cal.clientWidth / 7;
+  if (window.innerWidth <= 860) return { rowH: Math.max(min, Math.round(cellW)), width: 0 };
   const heads = $('.weekdays', cal)?.offsetHeight || 30;
-  return Math.max(min, Math.floor(((cal.clientHeight - heads) / weeks) * 10) / 10);
+  const fitH = Math.floor(((cal.clientHeight - heads) / weeks) * 10) / 10;
+  const rowH = Math.max(min, Math.min(fitH, Math.round(cellW)));
+  // 横が余る画面では、少しだけ横長 (1.1倍) までにして中央に置く
+  const width = Math.round(rowH * 1.1 * 7);
+  return { rowH, width: width < cal.clientWidth ? width : 0 };
 }
 function renderMonth() {
   const c = state.cursor;
@@ -225,13 +230,14 @@ function renderMonth() {
   const weeks = Math.ceil((daysBetween(toKey(start), toKey(first)) + daysInMonth(first)) / 7);
   const mobile = isMobile();
   const BAR_H = Math.round((mobile ? 14 : 18) * fontScale()), HEAD_H = mobile ? 26 : 30, FOOT_H = mobile ? 4 : 6;
-  const rowH = monthRowHeight(weeks, HEAD_H + FOOT_H + (mobile ? 2 : window.innerWidth <= 860 ? 4 : 5) * BAR_H);
+  const { rowH, width } = monthSize(weeks, HEAD_H + FOOT_H + (mobile ? 2 : 3) * BAR_H);
+  const boxed = width ? ' boxed' : '', boxW = width ? `max-width:${width}px;` : '';
   const slots = Math.floor((rowH - HEAD_H - FOOT_H) / BAR_H); // 1日に並べられる段数 (「+N件」も1段)
   const visible = state.events.filter(isVisible);
   const multi = visible.filter((e) => spanOf(e) > 0);
 
-  let html = `<div class="weekdays">${weekdayHeads('')}</div>`;
-  html += `<div class="month" style="--row-h:${rowH}px;--item-h:${BAR_H - 2}px">`;
+  let html = `<div class="weekdays${boxed}" style="${boxW}">${weekdayHeads('')}</div>`;
+  html += `<div class="month${boxed}" style="${boxW}--row-h:${rowH}px;--item-h:${BAR_H - 2}px">`;
   for (let w = 0; w < weeks; w++) {
     const ws = toKey(addDays(start, w * 7)), we = addDaysKey(ws, 6);
     // 複数日の予定を帯にして段 (レーン) を割り当てる
