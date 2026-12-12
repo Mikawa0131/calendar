@@ -106,8 +106,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .weekdays div { padding: 6px 8px; font-size: 12px; color: var(--muted); text-align: center; }
 .weekdays .sun { color: var(--sun); }
 .weekdays .sat { color: var(--sat); }
-.month { --row-min: 104px; flex: 1; display: flex; flex-direction: column; }
-.week-row { position: relative; flex: 1 0 var(--row-min); display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.month { flex: 1; display: flex; flex-direction: column; }
+.week-row { position: relative; flex: 1 0 var(--row-h, 120px); display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .cell {
   border-right: 1px solid var(--border); border-bottom: 1px solid var(--border);
   padding: 4px; min-width: 0; cursor: pointer; display: flex; flex-direction: column; gap: 2px;
@@ -134,6 +134,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .chip.timed::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--c); margin-right: 4px; vertical-align: 1px; }
 .chip .t { color: var(--muted); margin-right: 3px; font-variant-numeric: tabular-nums; }
 .more { font-size: 11px; color: var(--muted); padding-left: 4px; }
+
+.month .chip, .month .more { height: var(--item-h, 16px); line-height: var(--item-h, 16px); padding-top: 0; padding-bottom: 0; flex: none; overflow: hidden; }
 
 /* ---------- week ---------- */
 .week { --wh-h: 66px; display: grid; grid-template-columns: 52px repeat(var(--cols, 7), minmax(0, 1fr)); min-width: 640px; }
@@ -336,7 +338,6 @@ body.dragging, body.dragging * { cursor: grabbing !important; }
 @media (max-width: 860px) {
   .layout { grid-template-columns: 1fr; grid-template-rows: auto auto; }
   .sidebar { border-left: 0; border-top: 1px solid var(--border); overflow: visible; padding-bottom: 96px; }
-  .month { --row-min: 80px; }
   .hname { display: none; }
   .chip { font-size: calc(10px * var(--fz)); padding: 0 3px; }
   .chip .t { display: none; }
@@ -362,7 +363,6 @@ body.dragging, body.dragging * { cursor: grabbing !important; }
   .btn.icon { padding: 6px 12px; font-size: 18px; }
 
   /* 月表示 */
-  .month { --row-min: 72px; }
   .cell-head { height: 22px; }
   .cell { padding: 2px; }
   .num { width: 22px; height: 22px; font-size: 12px; }

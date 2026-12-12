@@ -210,19 +210,30 @@ function chipHTML(e, occ, day) {
 }
 
 /* ---------- 月表示 ---------- */
+/* 1週間の行の高さ。予定の有無に関係なく全部の行を同じ高さにし、画面いっぱいまで広げる */
+function monthRowHeight(weeks, min) {
+  const heads = $('#calendar .weekdays')?.offsetHeight || 30;
+  // 縦並びの画面では、下に選んだ日の見出しが少し見えるだけの余白を残す
+  const space = window.innerWidth <= 860
+    ? document.documentElement.clientHeight - $('.toolbar').offsetHeight - 64
+    : $('#calendar').clientHeight;
+  return Math.max(min, Math.floor((space - heads) / weeks));
+}
 function renderMonth() {
   const c = state.cursor;
   const first = new Date(c.getFullYear(), c.getMonth(), 1);
   const start = startOfWeek(first);
   const weeks = Math.ceil((daysBetween(toKey(start), toKey(first)) + daysInMonth(first)) / 7);
   const mobile = isMobile();
-  const maxItems = mobile ? 3 : 4;
-  const BAR_H = Math.round((mobile ? 14 : 18) * fontScale()), HEAD_H = mobile ? 26 : 30, MAX_LANES = 3;
+  const BAR_H = Math.round((mobile ? 14 : 18) * fontScale()), HEAD_H = mobile ? 26 : 30, FOOT_H = 6;
+  const rowH = monthRowHeight(weeks, HEAD_H + FOOT_H + (mobile ? 4 : 5) * BAR_H);
+  const slots = Math.floor((rowH - HEAD_H - FOOT_H) / BAR_H); // 1日に並べられる段数 (「+N件」も1段)
+  const MAX_LANES = slots - 1;
   const visible = state.events.filter(isVisible);
   const multi = visible.filter((e) => spanOf(e) > 0);
 
   let html = `<div class="weekdays">${weekdayHeads('')}</div>`;
-  html += `<div class="month" style="--weeks:${weeks}">`;
+  html += `<div class="month" style="--row-h:${rowH}px;--item-h:${BAR_H - 2}px">`;
   for (let w = 0; w < weeks; w++) {
     const ws = toKey(addDays(start, w * 7)), we = addDaysKey(ws, 6);
     // 複数日の予定を帯にして段 (レーン) を割り当てる
@@ -252,12 +263,13 @@ function renderMonth() {
       if (d.getMonth() !== c.getMonth()) cls.push('other');
       if (k === state.selected) cls.push('selected');
       const singles = eventsOn(k).filter((e) => spanOf(e) === 0);
-      const room = Math.max(0, maxItems - lanes);
+      const free = slots - lanes;
+      const room = singles.length + hiddenSegs[i] > free || hiddenSegs[i] ? free - 1 : free;
       const more = Math.max(0, singles.length - room) + hiddenSegs[i];
       const hn = holidayName(k), { rk, sk } = dayNotes(k);
       html += `<div class="${cls.join(' ')}" data-date="${k}">
         <div class="cell-head"><span class="num">${d.getDate()}</span>${hn ? `<span class="hname">${hn}</span>` : ''}${sk ? `<span class="sekki">${sk}</span>` : ''}${rk ? `<span class="rk">${rk}</span>` : ''}</div>
-        ${lanes ? `<div style="height:${lanes * BAR_H}px;flex:none"></div>` : ''}
+        ${lanes ? `<div style="height:${lanes * BAR_H - 2}px;flex:none"></div>` : ''}
         ${singles.slice(0, room).map((e) => chipHTML(e, k, k)).join('')}
         ${more ? `<div class="more">+${more}件</div>` : ''}
       </div>`;
