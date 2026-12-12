@@ -210,14 +210,13 @@ function chipHTML(e, occ, day) {
 }
 
 /* ---------- 月表示 ---------- */
-/* 1週間の行の高さ。予定の有無に関係なく全部の行を同じ高さにし、画面いっぱいまで広げる */
+/* 1週間の行の高さ。予定の有無に関係なく全部の行を同じ高さにする。
+   縦並びの画面 (スマホ) ではマスを正方形に、PC では画面いっぱいまで広げる */
 function monthRowHeight(weeks, min) {
-  const heads = $('#calendar .weekdays')?.offsetHeight || 30;
-  // 縦並びの画面では、下に選んだ日の見出しが少し見えるだけの余白を残す
-  const space = window.innerWidth <= 860
-    ? document.documentElement.clientHeight - $('.toolbar').offsetHeight - 64
-    : $('#calendar').clientHeight;
-  return Math.max(min, Math.floor(((space - heads) / weeks) * 10) / 10);
+  const cal = $('#calendar');
+  if (window.innerWidth <= 860) return Math.max(min, Math.round(cal.clientWidth / 7));
+  const heads = $('.weekdays', cal)?.offsetHeight || 30;
+  return Math.max(min, Math.floor(((cal.clientHeight - heads) / weeks) * 10) / 10);
 }
 function renderMonth() {
   const c = state.cursor;
@@ -225,10 +224,9 @@ function renderMonth() {
   const start = startOfWeek(first);
   const weeks = Math.ceil((daysBetween(toKey(start), toKey(first)) + daysInMonth(first)) / 7);
   const mobile = isMobile();
-  const BAR_H = Math.round((mobile ? 14 : 18) * fontScale()), HEAD_H = mobile ? 26 : 30, FOOT_H = 6;
-  const rowH = monthRowHeight(weeks, HEAD_H + FOOT_H + (mobile ? 4 : 5) * BAR_H);
+  const BAR_H = Math.round((mobile ? 14 : 18) * fontScale()), HEAD_H = mobile ? 26 : 30, FOOT_H = mobile ? 4 : 6;
+  const rowH = monthRowHeight(weeks, HEAD_H + FOOT_H + (mobile ? 2 : window.innerWidth <= 860 ? 4 : 5) * BAR_H);
   const slots = Math.floor((rowH - HEAD_H - FOOT_H) / BAR_H); // 1日に並べられる段数 (「+N件」も1段)
-  const MAX_LANES = slots - 1;
   const visible = state.events.filter(isVisible);
   const multi = visible.filter((e) => spanOf(e) > 0);
 
@@ -252,6 +250,9 @@ function renderMonth() {
       laneEnd[lane] = sg.en;
       sg.lane = lane;
     }
+    // 全部の日が段数に収まる週は帯を全段使い、収まらない週は「+N件」のために1段空ける
+    const fits = [0, 1, 2, 3, 4, 5, 6].every((i) => laneEnd.length + eventsOn(addDaysKey(ws, i)).filter((e) => spanOf(e) === 0).length <= slots);
+    const MAX_LANES = fits ? slots : slots - 1;
     const lanes = Math.min(laneEnd.length, MAX_LANES);
     const hiddenSegs = Array(7).fill(0);
     segs.filter((sg) => sg.lane >= MAX_LANES).forEach((sg) => { for (let i = sg.s; i <= sg.en; i++) hiddenSegs[i]++; });
@@ -274,7 +275,7 @@ function renderMonth() {
         ${more ? `<div class="more">+${more}件</div>` : ''}
       </div>`;
     }
-    for (const sg of segs.filter((x) => x.lane < MAX_LANES)) {
+    for (const sg of segs.filter((x) => x.lane < lanes)) {
       const col = colorOf(sg.e);
       html += `<div class="bar-ev${sg.contL ? ' cont-l' : ''}${sg.contR ? ' cont-r' : ''}" data-drag="event" data-id="${sg.e.id}" data-date="${sg.occ}"
         style="top:${HEAD_H + sg.lane * BAR_H}px;left:calc(${(sg.s / 7) * 100}% + 3px);width:calc(${((sg.en - sg.s + 1) / 7) * 100}% - 6px);height:${BAR_H - 2}px;background:${col};--c:${col}"
